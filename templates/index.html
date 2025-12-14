@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medicine Inventory</title>
+    <style>
+        /* === COLOR DEFINITIONS === */
+        :root {
+            --primary-green: #d1ffc4; /* Pale green for banner/background */
+            --secondary-green: #28a745; /* Green for restock button */
+            --white: #ffffff;
+            --light-gray: #f4f4f4;
+            --medium-gray: #ccc;
+            --dark-gray: #6c757d;
+            --danger-red: #dc3545; /* Red for usage/removal button */
+            --primary-blue: #007bff; /* Blue for add/edit button */
+            --expired-red-bg: #ffebeb;
+        }
+
+        /* === GLOBAL STYLES === */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background-color: var(--light-gray);
+        }
+
+        /* === TOP BANNER AND NAVIGATION === */
+        #banner-container {
+            background-color: var(--primary-green);
+            padding: 20px 50px 0 50px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            position: relative;
+            padding-bottom: 20px;
+        }
+
+        #forms-and-content-wrapper {
+            padding: 30px 50px;
+            background-color: var(--white);
+            min-height: 80vh;
+            position: relative;
+        }
+
+        h1#inventory-title {
+            font-size: 3em;
+            margin-bottom: 30px;
+            display: inline-block;
+            background-color: var(--white);
+            padding: 5px 15px;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Main Nav Tabs */
+        #nav-tabs {
+            display: flex;
+            position: absolute;
+            bottom: 0;
+            left: 50px;
+            z-index: 10;
+        }
+
+        /* Nav Tabs (The buttons) */
+        .nav-tab {
+            padding: 10px 15px;
+            background-color: var(--light-gray);
+            border: 1px solid var(--medium-gray);
+            border-bottom: none;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 8px 8px 0 0;
+            margin-right: 5px;
+            transition: background-color 0.2s;
+            position: relative;
+            font-size: 0.9em; /* Smaller font for tabs */
+        }
+
+        .nav-tab:hover {
+            background-color: #e0e0e0;
+        }
+
+        .nav-tab.active {
+            background-color: var(--white);
+            border-color: var(--medium-gray);
+            bottom: -1px;
+            z-index: 11;
+        }
+
+        /* === CONTENT SECTIONS (Forms and Table) === */
+        .content-section {
+            display: none;
+            padding: 20px 0;
+            gap: 20px;
+            justify-content: flex-start;
+            margin-top: 10px;
+        }
+        .content-section.active {
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        #tableSection.active, #trendsSection.active {
+            display: block;
+        }
+
+        /* --- FORM STYLING --- */
+        #inventoryForm { 
+            padding: 25px; 
+            border: 1px solid var(--medium-gray); 
+            border-radius: 8px; 
+            background-color: var(--white); 
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05); 
+            flex: 1 1 450px;
+            max-width: 600px;
+        }
+
+        #usageForm, #restockForm {
+            padding: 25px;
+            border: 1px solid var(--medium-gray);
+            border-radius: 8px;
+            background-color: var(--white);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            flex: 0 0 400px;
+        }
+
+        /* Form Inputs and Buttons */
+        .form-group { margin-bottom: 15px; }
+        #inventoryForm label, #usageForm label, #restockForm label { display: block; margin-bottom: 5px; font-weight: bold; }
+        #inventoryForm input[type="text"], #inventoryForm input[type="date"], #inventoryForm input[type="number"],
+        #inventoryForm select,
+        #usageForm input[type="number"], #restockForm input[type="number"] { 
+            width: 100%; padding: 8px; border: 1px solid var(--medium-gray); border-radius: 4px; box-sizing: border-box; 
+        }
+        #inventoryForm button, #usageForm button, #restockForm button { 
+            padding: 8px 15px;  border: none;  border-radius: 4px;  cursor: pointer;  font-weight: bold;  color: var(--white);
+        }
+        #submitBtn { background-color: var(--primary-blue); margin-right: 10px; }
+        #usageBtn { background-color: var(--danger-red); } 
+        #restockBtn { background-color: var(--secondary-green); } 
+        #inventoryForm button[type="button"]:nth-of-type(2) { background-color: var(--dark-gray); }
+
+        /* === TREND WIDGET STYLES (No change needed) === */
+        #trend-time-tabs { display: flex; margin-bottom: 0; padding-top: 15px; }
+        .trend-tab { padding: 8px 12px; background-color: #f0f0f0; border: 1px solid var(--medium-gray); border-bottom: none; cursor: pointer; font-weight: normal; border-radius: 4px 4px 0 0; margin-right: 2px; transition: background-color 0.2s; z-index: 5; position: relative; }
+        .trend-tab.active-trend { background-color: var(--white); border-color: var(--medium-gray); border-bottom: 1px solid var(--white); font-weight: bold; }
+        #trendWidget { width: 100%; max-width: 600px; padding: 25px; border: 1px solid var(--medium-gray); border-radius: 0 8px 8px 8px; background-color: var(--white); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); margin-top: -1px; position: relative; min-height: 200px; }
+        #trendWidget h3 { margin-top: 0; padding-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px; }
+        #topTrendsList { list-style-type: none; padding-left: 0; margin-top: 10px; }
+        #topTrendsList li { margin-bottom: 5px; padding: 5px; border-bottom: 1px dotted var(--medium-gray); }
+
+        /* === TABLE STYLING (NEW RESPONSIVE STYLES) === */
+
+        /* Container for scrollable table on smaller screens */
+        #table-container {
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        #inventoryTable { 
+            width: 100%; 
+            min-width: 800px; /* Ensures space for all columns before scrolling */
+            border-collapse: collapse; 
+            margin-top: 20px; 
+        }
+        #inventoryTable th, #inventoryTable td { 
+            border: 1px solid var(--medium-gray); 
+            padding: 8px; 
+            text-align: left; 
+            vertical-align: middle;
+        }
+        #inventoryTable th { 
+            background-color: var(--light-gray); 
+            font-weight: bold;
+            color: black;
+            font-size: 0.9em;
+        }
+        #inventoryTable td {
+            font-size: 0.9em;
+        }
+        #inventoryTable tbody tr {
+            background-color: #fceceb;
+        }
+        .expired { 
+            background-color: var(--expired-red-bg);
+        }
+
+        /* Actions column buttons */
+        #inventoryTable button {
+            padding: 4px 8px;
+            font-size: 0.8em;
+            margin-bottom: 2px;
+            display: block; /* Stack buttons on smaller width tables */
+        }
+        #inventoryTable button:nth-of-type(2) {
+            margin-left: 0 !important;
+        }
+
+        /* --- MEDIA QUERIES for Mobile --- */
+        @media (max-width: 768px) {
+            #banner-container, #forms-and-content-wrapper {
+                padding: 15px 15px 0 15px;
+            }
+
+            h1#inventory-title {
+                font-size: 2em;
+                margin-bottom: 10px;
+            }
+
+            /* Stack navigation tabs */
+            #nav-tabs {
+                position: static;
+                flex-wrap: wrap;
+                margin-top: 10px;
+            }
+            .nav-tab {
+                flex: 1 1 auto;
+                margin-bottom: 5px;
+                text-align: center;
+                border-radius: 4px;
+            }
+            .nav-tab.active {
+                bottom: 0;
+            }
+
+            .content-section.active {
+                flex-direction: column; /* Stack forms vertically */
+            }
+
+            #inventoryForm, #usageForm, #restockForm, #trendWidget {
+                max-width: 100%;
+                flex: 1 1 100%;
+                margin-bottom: 15px;
+            }
+
+            /* Table behavior on small screens: Enable horizontal scrolling */
+            #tableSection h2 {
+                margin-bottom: 10px;
+            }
+
+            /* Table width is explicitly set to ensure scrolling */
+            #inventoryTable {
+                width: 800px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="banner-container">
+        <h1 id="inventory-title">Inventory</h1>
+        <div id="nav-tabs">
+            <div class="nav-tab active" data-target="formSection">Add/Edit</div>
+            <div class="nav-tab" data-target="usageSection">Usage/Log</div>
+            <div class="nav-tab" data-target="restockSection">Restock</div>
+            <div class="nav-tab" data-target="tableSection">Inventory Table</div>
+            <div class="nav-tab" data-target="trendsSection">Trends</div>
+        </div>
+    </div>
+
+
+    <div id="forms-and-content-wrapper">
+
+        <div id="formSection" class="content-section active">
+            <form id="inventoryForm">
+                <h2>Add/Edit Item Details</h2>
+                <input type="hidden" id="itemId" value="">
+
+                <div class="form-group"><label for="genericName">Generic Name:</label><input type="text" id="genericName" required></div>
+                <div class="form-group"><label for="brand">Brand:</label><input type="text" id="brand"></div>
+
+                <div class="form-group">
+                    <label for="pediaAdult">Pedia or Adult:</label>
+                    <select id="pediaAdult">
+                        <option value="">-- Select --</option>
+                        <option value="Pedia">Pedia</option>
+                        <option value="Adult">Adult</option>
+                    </select>
+                </div>
+
+                <div class="form-group"><label for="strengthContent">Strength/Content:</label><input type="text" id="strengthContent"></div>
+                <div class="form-group"><label for="expiryDate">Expiry Date:</label><input type="date" id="expiryDate" required></div>
+                <div class="form-group"><label for="purchaseDate">Purchase Date:</label><input type="date" id="purchaseDate"></div>
+                <div class="form-group"><label for="totalAvailableMeds">Total Available Meds (Units):</label><input type="number" id="totalAvailableMeds" min="0" required></div>
+
+                <div class="form-group"><label for="cabinet">Cabinet:</label><input type="text" id="cabinet"></div>
+                <div class="form-group"><label for="box">Box:</label><input type="text" id="box"></div>
+                <div class="form-group"><label for="packs">Packs:</label><input type="number" id="packs" min="0"></div>
+                <div class="form-group"><label for="totalPacks">Total (Packs/Boxes):</label><input type="number" id="totalPacks" min="0"></div>
+
+                <div class="form-group">
+                    <button id="submitBtn" type="button" onclick="handleFormSubmit()">Add New Item</button>
+                    <button type="button" onclick="resetForm()">Clear Form</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="usageSection" class="content-section">
+            <form id="usageForm">
+                <h2>🛒 Log Customer Usage/Removal</h2>
+                <div class="form-group">
+                    <label for="usageItemId">Item ID Used:</label>
+                    <input type="number" id="usageItemId" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="usageAmount">Quantity Removed (Units):</label>
+                    <input type="number" id="usageAmount" min="1" required>
+                </div>
+                <div class="form-group">
+                    <button id="usageBtn" type="button" onclick="handleUsageSubmit()">Log Usage</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="restockSection" class="content-section">
+            <form id="restockForm">
+                <h2>📦 Quick Restock/Purchase</h2>
+                <div class="form-group">
+                    <label for="restockItemId">Item ID to Restock (Find ID in table):</label>
+                    <input type="number" id="restockItemId" min="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="restockAmount">Amount Purchased (Units):</label>
+                    <input type="number" id="restockAmount" min="1" required>
+                </div>
+                <div class="form-group">
+                    <button id="restockBtn" type="button" onclick="handleRestockSubmit()">Add Stock</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="tableSection" class="content-section">
+            <h2>Current Inventory</h2>
+            <div id="table-container">
+                <table id="inventoryTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Generic Name</th>
+                            <th>Brand</th>
+                            <th>Pedia/Adult</th>
+                            <th>Strength/Content</th>
+                            <th>Expiry Date</th>
+                            <th>Purchase Date</th>
+                            <th>Total Available Meds</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="trendsSection" class="content-section">
+            <div id="trend-time-tabs">
+                <div class="trend-tab active-trend" data-timeframe="today">Today</div>
+                <div class="trend-tab" data-timeframe="week">Past Week</div>
+                <div class="trend-tab" data-timeframe="month">Past Month</div>
+            </div>
+
+            <div id="trendWidget">
+                <h3>📈 Top 10 Trends (<span id="trend-period-title">Today</span>)</h3>
+                <ul id="topTrendsList">
+                    <li>Loading...</li>
+                </ul>
+            </div>
+        </div>
+
+    </div> <script>
+        const API_URL = '/api/inventory';
+        const USAGE_API_URL = '/api/usage';
+        const TRENDS_API_URL = '/api/trends';
+        const tbody = document.querySelector('#inventoryTable tbody');
+        const submitBtn = document.getElementById('submitBtn');
+        const LOW_STOCK_THRESHOLD = 10;
+
+        // --- TAB MANAGEMENT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabs = document.querySelectorAll('.nav-tab');
+            const sections = document.querySelectorAll('.content-section');
+            const trendTabs = document.querySelectorAll('.trend-tab');
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    sections.forEach(s => s.classList.remove('active'));
+
+                    tab.classList.add('active');
+                    const targetId = tab.getAttribute('data-target');
+
+                    const targetElement = document.getElementById(targetId);
+                    if (targetElement) {
+                        targetElement.classList.add('active');
+                    }
+
+                    if (targetId === 'trendsSection') {
+                        const activeTrendTab = document.querySelector('.trend-tab.active-trend');
+                        const timeframe = activeTrendTab ? activeTrendTab.getAttribute('data-timeframe') : 'today';
+                        loadTopTrends(timeframe);
+                    }
+                });
+            });
+
+            // TREND SUB-TAB MANAGEMENT
+            trendTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    trendTabs.forEach(t => t.classList.remove('active-trend'));
+
+                    tab.classList.add('active-trend');
+                    const timeframe = tab.getAttribute('data-timeframe');
+
+                    document.getElementById('trend-period-title').textContent = tab.textContent;
+                    loadTopTrends(timeframe);
+                });
+            });
+
+            loadInventory();
+            loadTopTrends('today');
+
+            document.querySelector('[data-target="formSection"]').click();
+        });
+
+
+        /** * Fetches and displays the top 10 trends for a given timeframe.
+         * @param {string} timeframe - 'today', 'week', or 'month'.
+         */
+        async function loadTopTrends(timeframe = 'today') {
+            const list = document.getElementById('topTrendsList');
+            if (!list) return;
+            list.innerHTML = '<li>Loading trends...</li>';
+
+            try {
+                const url = `${TRENDS_API_URL}?timeframe=${timeframe}`;
+                const response = await fetch(url);
+                const trends = await response.json();
+
+                list.innerHTML = '';
+
+                if (trends.length === 0) {
+                    list.innerHTML = `<li>No usage logged for the ${document.getElementById('trend-period-title').textContent} period.</li>`;
+                    return;
+                }
+
+                trends.forEach((item, index) => {
+                    const li = document.createElement('li');
+                    let stock_status = '';
+
+                    if (item.total_available_meds <= LOW_STOCK_THRESHOLD) {
+                        stock_status = ` <span style="color: var(--danger-red); font-weight: bold;">[LOW STOCK: ${item.total_available_meds} units]</span>`;
+                        li.style.backgroundColor = '#fff0f0';
+                    }
+
+                    li.style.fontWeight = (index < 3) ? 'bold' : 'normal';
+                    li.innerHTML = `${index + 1}. ${item.generic_name} (ID: ${item.id} - ${item.total_removed} used) ${stock_status}`;
+                    list.appendChild(li);
+                });
+
+            } catch (error) {
+                console.error('Error fetching trends:', error);
+                list.innerHTML = '<li>Error loading trends. Ensure server is running and /api/trends accepts a timeframe parameter.</li>';
+            }
+        }
+
+        /** Validates and gathers form data. */
+        function getFormData() {
+            const data = {
+                generic_name: document.getElementById('genericName').value.trim(),
+                brand: document.getElementById('brand').value.trim(),
+                pedia_adult: document.getElementById('pediaAdult').value.trim(),
+                strength_content: document.getElementById('strengthContent').value.trim(),
+                expiry_date: document.getElementById('expiryDate').value.trim(),
+                purchase_date: document.getElementById('purchaseDate').value.trim(),
+                total_available_meds: document.getElementById('totalAvailableMeds').value.trim(),
+                cabinet: document.getElementById('cabinet').value.trim(),
+                box: document.getElementById('box').value.trim(),
+                packs: document.getElementById('packs').value.trim(),
+                total_packs: document.getElementById('totalPacks').value.trim(),
+            };
+            if (!data.generic_name || !data.expiry_date || !data.total_available_meds) {
+                alert('Please fill in all required fields.');
+                return null;
+            }
+            return data;
+        }
+
+        /** Handles Add (POST) or Update (PUT - Details only). */
+        async function handleFormSubmit() {
+            const itemData = getFormData();
+            if (!itemData) return;
+
+            const id = document.getElementById('itemId').value;
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `${API_URL}/${id}` : API_URL;
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(itemData)
+                });
+
+                if (response.ok) {
+                    alert(`Item ${id ? 'details updated' : 'added'} successfully!`);
+                    resetForm();
+                    loadInventory();
+                    loadTopTrends('today');
+                } else {
+                    const errorDetails = await response.json().catch(() => ({ error: 'No further details available.' }));
+                    alert(`Failed to ${id ? 'update' : 'add'} item. Server Status: ${response.status}. Details: ${errorDetails.error || 'Check server console.'}`);
+                }
+            } catch (error) {
+                console.error('Submission error:', error);
+                alert('A network error occurred. Ensure your Flask server is running.');
+            }
+        }
+
+        /** Handles the Customer Usage/Removal submission. */
+        async function handleUsageSubmit() {
+            const itemId = document.getElementById('usageItemId').value.trim();
+            const quantityUsed = parseInt(document.getElementById('usageAmount').value.trim());
+
+            if (!itemId || !quantityUsed || quantityUsed < 1) {
+                alert('Please enter a valid Item ID and quantity removed.');
+                return;
+            }
+
+            try {
+                const response = await fetch(USAGE_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        item_id: parseInt(itemId),
+                        quantity_used: quantityUsed
+                    })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    alert(`Usage logged successfully! ${result.message}`);
+                    document.getElementById('usageForm').reset();
+                    loadInventory();
+                    loadTopTrends('today');
+                } else {
+                    const errorDetails = await response.json().catch(() => ({ error: 'No details.' }));
+                    alert(`Failed to log usage. Server Status: ${response.status}. Details: ${errorDetails.error || 'Check server console.'}`);
+                }
+
+            } catch (error) {
+                console.error('Usage submission error:', error);
+                alert('A network error occurred during usage logging. Ensure your Flask server is running.');
+            }
+        }
+
+
+        /** Handles the Restock/Purchase submission (Stock INCREASE). */
+        async function handleRestockSubmit() {
+            const itemId = document.getElementById('restockItemId').value.trim();
+            const purchaseAmount = parseInt(document.getElementById('restockAmount').value.trim());
+
+            if (!itemId || !purchaseAmount || purchaseAmount < 1) {
+                alert('Please enter a valid Item ID and purchase amount.');
+                return;
+            }
+
+            try {
+                const fetchResponse = await fetch(`${API_URL}`);
+                const allItems = await fetchResponse.json();
+                const itemToUpdate = allItems.find(item => item.id == itemId);
+
+                if (!itemToUpdate) {
+                    alert(`Error: Item ID ${itemId} not found in inventory.`);
+                    return;
+                }
+
+                const currentMeds = parseInt(itemToUpdate.total_available_meds);
+                const newTotalMeds = currentMeds + purchaseAmount;
+
+                const updateData = {
+                    generic_name: itemToUpdate.generic_name,
+                    brand: itemToUpdate.brand,
+                    pedia_adult: itemToUpdate.pedia_adult,
+                    strength_content: itemToUpdate.strength_content,
+                    expiry_date: itemToUpdate.expiry_date,
+                    purchase_date: itemToUpdate.purchase_date,
+                    total_available_meds: newTotalMeds.toString(),
+                    cabinet: itemToUpdate.cabinet,
+                    box: itemToUpdate.box,
+                    packs: itemToUpdate.packs,
+                    total_packs: itemToUpdate.total_packs,
+                };
+
+                const updateResponse = await fetch(`${API_URL}/${itemId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updateData)
+                });
+
+                if (updateResponse.ok) {
+                    alert(`Successfully restocked Item ID ${itemId} with ${purchaseAmount} units. New Total: ${newTotalMeds}`);
+                    document.getElementById('restockForm').reset();
+                    loadInventory();
+                } else {
+                    const errorDetails = await updateResponse.json().catch(() => ({ error: 'No details.' }));
+                    alert(`Failed to restock item. Server Status: ${updateResponse.status}. Details: ${errorDetails.error || 'Check server console.'}`);
+                }
+
+            } catch (error) {
+                console.error('Restock submission error:', error);
+                alert('A network error occurred during restock.');
+            }
+        }
+
+        async function loadInventory() {
+            try {
+                const response = await fetch(API_URL);
+                const items = await response.json();
+                renderTable(items);
+            } catch (error) {
+                console.error('Error fetching inventory:', error);
+            }
+        }
+
+        /** Populates the form with data for editing. */
+        function editItem(item) {
+            document.getElementById('itemId').value = item.id;
+            document.getElementById('genericName').value = item.generic_name;
+            document.getElementById('brand').value = item.brand;
+            document.getElementById('pediaAdult').value = item.pedia_adult || '';
+            document.getElementById('strengthContent').value = item.strength_content;
+            document.getElementById('expiryDate').value = item.expiry_date;
+            document.getElementById('purchaseDate').value = item.purchase_date;
+            document.getElementById('totalAvailableMeds').value = item.total_available_meds;
+            document.getElementById('cabinet').value = item.cabinet || '';
+            document.getElementById('box').value = item.box || '';
+            document.getElementById('packs').value = item.packs || '';
+            document.getElementById('totalPacks').value = item.total_packs || '';
+
+            submitBtn.textContent = 'Update Item Details';
+
+            document.querySelector('[data-target="formSection"]').click();
+        }
+
+        /** Deletes an item from the inventory. */
+        async function removeItem(id) {
+            if (!confirm('Are you sure you want to completely remove this item from the inventory list?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+
+                if (response.ok) {
+                    alert('Item removed successfully!');
+                    loadInventory();
+                    loadTopTrends('today');
+                } else {
+                    alert('Failed to remove item.');
+                }
+            } catch (error) {
+                console.error('Delete error:', error);
+                alert('A network error occurred.');
+            }
+        }
+
+        /** Resets the Add/Edit form. */
+        function resetForm() {
+            document.getElementById('itemId').value = '';
+            document.getElementById('inventoryForm').reset();
+            submitBtn.textContent = 'Add New Item';
+        }
+
+        /** Dynamically generates the table rows. */
+        function renderTable(items) {
+            tbody.innerHTML = '';
+            const today = new Date().toISOString().split('T')[0];
+
+            items.forEach(item => {
+                const row = tbody.insertRow();
+                if (item.expiry_date && item.expiry_date < today) {
+                    row.classList.add('expired');
+                }
+
+                row.insertCell().textContent = item.id;
+                row.insertCell().textContent = item.generic_name;
+                row.insertCell().textContent = item.brand;
+                row.insertCell().textContent = item.pedia_adult;
+                row.insertCell().textContent = item.strength_content;
+                row.insertCell().textContent = item.expiry_date;
+                row.insertCell().textContent = item.purchase_date;
+                row.insertCell().textContent = item.total_available_meds;
+
+                const actionsCell = row.insertCell();
+                const editBtn = document.createElement('button');
+                editBtn.textContent = 'Edit';
+                editBtn.onclick = () => editItem(item);
+
+                const removeBtn = document.createElement('button');
+                removeBtn.textContent = 'Remove';
+                removeBtn.style.marginLeft = '5px';
+                removeBtn.onclick = () => removeItem(item.id);
+
+                actionsCell.appendChild(editBtn);
+                actionsCell.appendChild(removeBtn);
+            });
+        }
+    </script>
+</body>
+</html>
